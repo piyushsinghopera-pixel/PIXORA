@@ -355,3 +355,5 @@ publishing — a standard MIT text with your name and year).
 **Pixora — Cinematic Photo Studio · Final v1.0 · Option A**
 
 Made for creators who want cinema-grade photos without leaving the browser.
+#   P I X O R A  
+ 
