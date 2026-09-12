@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<!-- ============================================================
+     PIXORA · Option A — Cinematic Drift standalone demo
+     Double-click this file (or serve it) — no build step needed.
+     Same finalized math as cinematic-drift.ts, inlined below.
+     ============================================================ -->
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Pixora · Option A — Cinematic Drift Demo</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    padding: 24px; color: #e8e8f0;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: radial-gradient(900px 500px at 20% 0%, rgba(139,92,246,.25), transparent 60%),
+                radial-gradient(700px 500px at 90% 100%, rgba(34,211,238,.15), transparent 60%), #08080f;
+  }
+  .card { width: min(760px, 100%); }
+  h1 { font-size: 26px; letter-spacing: -0.5px; }
+  h1 .a { color: #34d399; }
+  p.sub { color: rgba(255,255,255,.55); font-size: 14px; margin: 6px 0 16px; }
+  .frame { position: relative; border-radius: 18px; overflow: hidden; border: 1px solid rgba(255,255,255,.14);
+           background: #000; box-shadow: 0 30px 80px rgba(0,0,0,.6); line-height: 0; }
+  canvas { width: 100%; height: auto; display: block; }
+  .badge { position: absolute; left: 12px; bottom: 12px; font: 700 10px/1 system-ui; letter-spacing: .14em;
+           color: #06281f; background: linear-gradient(90deg,#34d399,#2dd4bf);
+           padding: 8px 11px; border-radius: 999px; text-transform: uppercase; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; align-items: center; }
+  button, label.btn { cursor: pointer; border: 1px solid rgba(255,255,255,.15); background: rgba(255,255,255,.06);
+           color: #fff; font: 600 13px system-ui; padding: 10px 16px; border-radius: 12px; }
+  button:hover, label.btn:hover { border-color: rgba(139,92,246,.6); }
+  button.primary { background: linear-gradient(90deg,#8b5cf6,#d946ef); border: none; }
+  .slider { display: flex; align-items: center; gap: 8px; font-size: 13px; color: rgba(255,255,255,.65);
+            border: 1px solid rgba(255,255,255,.12); padding: 8px 14px; border-radius: 12px; }
+  input[type=file] { display: none; }
+  .meta { margin-top: 10px; font: 12px ui-monospace, monospace; color: rgba(255,255,255,.4); }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>Cinematic Drift <span class="a">· Final A</span></h1>
+  <p class="sub">Pixora Option A standalone demo — pure canvas, no dependencies.</p>
+  <div class="frame">
+    <canvas id="c"></canvas>
+    <span class="badge">Option A · 8s loop</span>
+  </div>
+  <div class="controls">
+    <button class="primary" id="playBtn">Pause</button>
+    <button id="sampleBtn">Sample photo</button>
+    <label class="btn" for="file">Upload yours</label>
+    <input type="file" id="file" accept="image/*" />
+    <div class="slider">Intensity <input type="range" id="int" min="0" max="100" value="70" /> <b id="intVal">70</b></div>
+  </div>
+  <div class="meta" id="meta">loading…</div>
+</div>
+<script>
+  // ---- Finalized Option A math (mirrors cinematic-drift.ts) ----
+  var DUR = 8000, ZOOM = 0.18, PANX = 0.02, PANY = 0.02;
+  function drift(timeMs, W, H, i) {
+    var t = (timeMs / DUR) * Math.PI * 2;
+    var e = 0.5 - 0.5 * Math.cos(t);
+    return {
+      scale: 1 + ZOOM * e * (0.4 + 0.6 * i),
+      x: Math.sin(t * 0.7) * W * PANX * i,
+      y: Math.cos(t * 0.5) * H * PANY * i
+    };
+  }
+  // ---- Player ----
+  var canvas = document.getElementById('c');
+  var ctx = canvas.getContext('2d');
+  var img = new Image();
+  img.crossOrigin = 'anonymous';
+  var playing = true, frozen = 1200, intensity = 0.7;
+  var SAMPLE = 'https://images.pexels.com/photos/7447713/pexels-photo-7447713.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=627&w=1200';
+
+  function frame(now) {
+    if (playing) frozen = now;
+    if (img.naturalWidth) {
+      var W = canvas.width, H = canvas.height;
+      var tr = drift(frozen, W, H, intensity);
+      var s = Math.max(W / img.naturalWidth, H / img.naturalHeight);
+      var dw = img.naturalWidth * s, dh = img.naturalHeight * s;
+      ctx.save();
+      ctx.clearRect(0, 0, W, H);
+      ctx.translate(W / 2, H / 2);
+      ctx.translate(tr.x, tr.y);
+      ctx.scale(tr.scale, tr.scale);
+      ctx.drawImage(img, -dw / 2, -dh / 2, dw, dh);
+      ctx.restore();
+      document.getElementById('meta').textContent =
+        'scale ' + tr.scale.toFixed(3) + ' · pan ' + tr.x.toFixed(1) + ', ' + tr.y.toFixed(1) +
+        ' · canvas ' + W + '×' + H;
+    }
+    requestAnimationFrame(frame);
+  }
+  function load(src) {
+    document.getElementById('meta').textContent = 'loading…';
+    var im = new Image();
+    im.crossOrigin = 'anonymous';
+    im.onload = function () {
+      img = im;
+      var sc = Math.min(1, 1280 / Math.max(im.naturalWidth, im.naturalHeight));
+      canvas.width = Math.round(im.naturalWidth * sc);
+      canvas.height = Math.round(im.naturalHeight * sc);
+    };
+    im.src = src;
+  }
+  document.getElementById('playBtn').onclick = function (e) {
+    playing = !playing;
+    e.target.textContent = playing ? 'Pause' : 'Play';
+  };
+  document.getElementById('sampleBtn').onclick = function () { load(SAMPLE); };
+  document.getElementById('file').onchange = function (e) {
+    var f = e.target.files && e.target.files[0];
+    if (f) load(URL.createObjectURL(f));
+  };
+  document.getElementById('int').oninput = function (e) {
+    intensity = e.target.value / 100;
+    document.getElementById('intVal').textContent = e.target.value;
+  };
+  load(SAMPLE);
+  requestAnimationFrame(frame);
+</script>
+</body>
+</html>

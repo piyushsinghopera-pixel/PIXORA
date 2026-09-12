@@ -1,0 +1,20 @@
+{
+  "name": "pixora-option-a-cinematic-drift",
+  "version": "1.0.0",
+  "description": "Pixora Final · Option A — Cinematic Drift animation engine. Self-contained canvas Ken Burns engine with React component, hook, presets, CSS fallback and standalone demo.",
+  "type": "module",
+  "main": "./index.ts",
+  "types": "./index.ts",
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "keywords": [
+    "pixora",
+    "ken-burns",
+    "cinematic",
+    "canvas",
+    "animation",
+    "react"
+  ],
+  "license": "MIT"
+}
