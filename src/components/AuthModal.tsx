@@ -285,9 +285,7 @@ export function AuthModal({ open, mode, onMode, onClose, onSuccess }: {
                   <div className="h-px flex-1 bg-white/10" />
                 </div>
 
-                <button onClick={demoFill} className="w-full rounded-xl border border-dashed border-white/20 bg-white/[0.03] py-2.5 text-[12.5px] font-semibold text-white/60 hover:border-violet-400/50 hover:text-white">
-                  {mode === 'signup' ? 'Autofill a demo account' : 'Use demo credentials'}
-                </button>
+                
 
                 <motion.button
                   whileTap={{ scale: 0.98 }}
