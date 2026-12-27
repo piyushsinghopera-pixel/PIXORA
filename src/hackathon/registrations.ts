@@ -74,21 +74,23 @@ export async function registerHacker(
     );
   }
 
-  const { data, error } = await db
-    .from("musubi_registrations")
-    .insert({
-      ticket_code: makeTicketCode(),
-      full_name: input.name.trim(),
-      email: input.email.trim().toLowerCase(),
-      phone: input.phone.trim(),
-      track: input.track,
-      team_size: input.teamSize,
-      team_name: input.teamName.trim(),
-      dietary_preference: input.dietary,
-      why: input.why.trim(),
-    })
-    .select("ticket_code")
-    .single();
+  // NOTE: no .select() after insert on purpose. Reading the row back
+  // (INSERT … RETURNING) requires a SELECT policy under RLS, which would
+  // publicly expose everyone's email/name. The ticket code is generated
+  // above, so we already know it — insert and done. (This was the cause
+  // of the "new row violates row-level security policy" error.)
+  const ticketCode = makeTicketCode();
+  const { error } = await db.from("musubi_registrations").insert({
+    ticket_code: ticketCode,
+    full_name: input.name.trim(),
+    email: input.email.trim().toLowerCase(),
+    phone: input.phone.trim(),
+    track: input.track,
+    team_size: input.teamSize,
+    team_name: input.teamName.trim(),
+    dietary_preference: input.dietary,
+    why: input.why.trim(),
+  });
 
   if (error) {
     if ((error as { code?: string }).code === "23505") {
@@ -99,7 +101,7 @@ export async function registerHacker(
     );
   }
 
-  return { ticketCode: data.ticket_code as string };
+  return { ticketCode };
 }
 
 /** Live “hackers registered” count via the registration_count() RPC. */
