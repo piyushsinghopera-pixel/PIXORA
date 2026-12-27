@@ -25,6 +25,7 @@ create table public.musubi_registrations (
   dietary_preference text not null default 'Vegetarian'
     check (dietary_preference in ('Vegetarian', 'Non-vegetarian', 'Vegan')),
   why text default '',
+  confirmation_email_sent_at timestamptz default null,
   created_at timestamptz not null default now()
 );
 

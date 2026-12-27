@@ -80,10 +80,11 @@ export async function registerHacker(
   // above, so we already know it — insert and done. (This was the cause
   // of the "new row violates row-level security policy" error.)
   const ticketCode = makeTicketCode();
+  const email = input.email.trim().toLowerCase();
   const { error } = await db.from("musubi_registrations").insert({
     ticket_code: ticketCode,
     full_name: input.name.trim(),
-    email: input.email.trim().toLowerCase(),
+    email,
     phone: input.phone.trim(),
     track: input.track,
     team_size: input.teamSize,
@@ -100,6 +101,13 @@ export async function registerHacker(
       `We couldn't save your registration (${error.message}). Please try again in a moment.`,
     );
   }
+
+  // Fire-and-forget confirmation email. The Edge Function re-verifies
+  // ticket + email against the database server-side before sending, and
+  // registration success never waits on (or fails because of) email.
+  void db.functions
+    .invoke("send-confirmation", { body: { ticket_code: ticketCode, email } })
+    .catch(() => undefined);
 
   return { ticketCode };
 }

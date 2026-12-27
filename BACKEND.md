@@ -55,6 +55,29 @@ VITE_SUPABASE_ANON_KEY=<publishable key from Project Settings → API>
 **Vercel:** add the same two variables in Project Settings →
 Environment Variables, then redeploy. (Do this when you ask to deploy.)
 
+## Confirmation emails 📧
+
+After every successful registration the site calls the
+**`send-confirmation`** Supabase Edge Function
+([`supabase/functions/send-confirmation/index.ts`](supabase/functions/send-confirmation/index.ts)).
+It re-verifies the ticket + email pair in the database (service-role key,
+server-side), then sends a designed confirmation email via **Resend** and
+stamps `confirmation_email_sent_at` on the row so you can see in the
+dashboard who was emailed. Email failure never blocks a registration.
+
+**One-time setup to switch emails on** (free Resend account):
+
+1. Create a free account at https://resend.com → API Keys → create a key.
+2. Give me the key (or set it yourself: Supabase Dashboard →
+   MUSUBI HACKATHON → Settings → Edge Functions → Secrets):
+   `RESEND_API_KEY = re_...`
+3. Optional: verify your own domain in Resend and set
+   `MUSUBI_FROM_EMAIL = you@yourdomain.com` (otherwise emails come from
+   `onboarding@resend.dev`, which Resend only delivers to your own
+   account email — that's Resend's test mode).
+
+No code change is needed when the key is added — emails start flowing.
+
 ## Fresh-setup notes
 
 The schema was applied to the MUSUBI HACKATHON project and smoke-tested
