@@ -1,12 +1,13 @@
 {
-  "name": "pixora",
+  "name": "musubi-hackathon",
   "private": true,
   "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "screenshots": "node scripts/take-screenshots.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.109.0",
@@ -32,5 +33,5 @@
     "vite": "7.3.2",
     "vite-plugin-singlefile": "2.3.0"
   },
-  "description": "Pixora — Cinematic Photo Studio. Browser photo editor with live canvas engine, finalized Cinematic Drift animation, AI suggestions, accounts and cloud projects."
+  "description": "MUSUBI \u7d50\u3073 Hackathon 2027 \u2014 a Japanese-aesthetic, Suzume-inspired 36-hour hackathon site (New Delhi + online) with generative background music. Frontend prototype; backend next."
 }

@@ -1,139 +1,263 @@
+/* Self-hosted subset fonts (generated from the OFL expo-google-fonts
+   packages, subset to the exact glyphs used on this page — see
+   scripts/subset-fonts in repo history). Works offline & on Vercel. */
+@font-face {
+  font-family: "Shippori Mincho B1";
+  src: url("./assets/fonts/shippori-700.woff2") format("woff2");
+  font-weight: 600 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Shippori Mincho B1";
+  src: url("./assets/fonts/shippori-800.woff2") format("woff2");
+  font-weight: 800 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Zen Kaku Gothic New";
+  src: url("./assets/fonts/zen-500.woff2") format("woff2");
+  font-weight: 400 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Zen Kaku Gothic New";
+  src: url("./assets/fonts/zen-700.woff2") format("woff2");
+  font-weight: 600 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Zen Kaku Gothic New";
+  src: url("./assets/fonts/zen-900.woff2") format("woff2");
+  font-weight: 800 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Outfit";
+  src: url("./assets/fonts/outfit-700.woff2") format("woff2");
+  font-weight: 600 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Outfit";
+  src: url("./assets/fonts/outfit-800.woff2") format("woff2");
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Outfit";
+  src: url("./assets/fonts/outfit-900.woff2") format("woff2");
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Outfit";
+  src: url("./assets/fonts/outfit-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Outfit";
+  src: url("./assets/fonts/outfit-500.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Space Grotesk", sans-serif;
-  --font-sans: "Inter", sans-serif;
-  --font-mono: "JetBrains Mono", monospace;
+  --font-display: "Outfit", "Zen Kaku Gothic New", sans-serif;
+  --font-mincho: "Shippori Mincho B1", "Hiragino Mincho ProN", serif;
+  --font-jp: "Zen Kaku Gothic New", "Hiragino Kaku Gothic ProN", sans-serif;
+  --color-night: #0a0f2a;
+  --color-indigo-deep: #141b3d;
+  --color-cream: #fff6e9;
+  --color-peach: #ffb37a;
+  --color-coral: #ff7a59;
+  --color-sakura: #ffc2d4;
+  --color-gold: #ffd166;
+  --color-vermilion: #e63946;
 }
 
-html, body, #root {
-  height: 100%;
-  background: #08080f;
-  color: #e8e8f0;
-  font-family: "Inter", sans-serif;
+html {
+  scroll-behavior: smooth;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  background: #0a0f2a;
+  color: #fff6e9;
+  font-family: "Zen Kaku Gothic New", "Outfit", system-ui, sans-serif;
   overscroll-behavior: none;
 }
 
-.font-display { font-family: "Space Grotesk", sans-serif; }
-.font-mono2 { font-family: "JetBrains Mono", monospace; }
-
-/* ---- scrollbars ---- */
-*::-webkit-scrollbar { width: 8px; height: 8px; }
-*::-webkit-scrollbar-track { background: transparent; }
-*::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 99px; }
-*::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.22); }
-
-/* ---- range sliders ---- */
-input[type="range"].forge-slider {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 100%;
-  height: 22px;
-  background: transparent;
-  cursor: pointer;
+::selection {
+  background: #ffd166;
+  color: #141b3d;
 }
-input[type="range"].forge-slider::-webkit-slider-runnable-track {
-  height: 4px;
+
+*::-webkit-scrollbar {
+  width: 10px;
+}
+*::-webkit-scrollbar-track {
+  background: #0a0f2a;
+}
+*::-webkit-scrollbar-thumb {
+  background: linear-gradient(#ff7a59, #ffd166);
   border-radius: 99px;
-  background: linear-gradient(to right, #8b5cf6 var(--fill, 50%), rgba(255,255,255,0.1) var(--fill, 50%));
-}
-input[type="range"].forge-slider::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  margin-top: -6px;
-  width: 16px; height: 16px;
-  border-radius: 50%;
-  background: #fff;
-  border: 3px solid #8b5cf6;
-  box-shadow: 0 2px 12px rgba(139,92,246,0.6);
-  transition: transform 0.15s ease;
-}
-input[type="range"].forge-slider::-webkit-slider-thumb:hover { transform: scale(1.2); }
-input[type="range"].forge-slider::-moz-range-track {
-  height: 4px; border-radius: 99px; background: rgba(255,255,255,0.1);
-}
-input[type="range"].forge-slider::-moz-range-progress {
-  height: 4px; border-radius: 99px; background: #8b5cf6;
-}
-input[type="range"].forge-slider::-moz-range-thumb {
-  width: 12px; height: 12px; border-radius: 50%;
-  background: #fff; border: 3px solid #8b5cf6;
-  box-shadow: 0 2px 12px rgba(139,92,246,0.6);
+  border: 2px solid #0a0f2a;
 }
 
-/* ---- checkerboard for transparency ---- */
-.checker {
+.font-mincho {
+  font-family: "Shippori Mincho B1", "Hiragino Mincho ProN", serif;
+}
+.font-jp {
+  font-family: "Zen Kaku Gothic New", "Hiragino Kaku Gothic ProN", sans-serif;
+}
+.vertical-jp {
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  letter-spacing: 0.35em;
+}
+
+/* washi paper grain */
+.washi {
   background-image:
-    linear-gradient(45deg, rgba(255,255,255,0.06) 25%, transparent 25%),
-    linear-gradient(-45deg, rgba(255,255,255,0.06) 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, rgba(255,255,255,0.06) 75%),
-    linear-gradient(-45deg, transparent 75%, rgba(255,255,255,0.06) 75%);
-  background-size: 20px 20px;
-  background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+    radial-gradient(ellipse at 20% 10%, rgba(255, 179, 122, 0.14), transparent 55%),
+    radial-gradient(ellipse at 85% 90%, rgba(255, 194, 212, 0.10), transparent 50%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-/* ---- dotted studio backdrop ---- */
-.studio-bg {
-  background:
-    radial-gradient(1200px 600px at 20% -10%, rgba(139,92,246,0.18), transparent 60%),
-    radial-gradient(900px 500px at 90% 10%, rgba(34,211,238,0.12), transparent 60%),
-    radial-gradient(700px 500px at 50% 110%, rgba(236,72,153,0.12), transparent 60%),
-    #08080f;
+/* indigo shoji grid for dark sections */
+.shoji-dark {
+  background-image:
+    linear-gradient(rgba(255, 246, 233, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 246, 233, 0.05) 1px, transparent 1px);
+  background-size: 56px 56px;
 }
 
-/* ---- keyframes for the 3 signature animations (CSS preview helpers) ---- */
-@keyframes kenburns-css {
-  0% { transform: scale(1) translate(0,0); }
-  50% { transform: scale(1.18) translate(-1.5%, -2%); }
-  100% { transform: scale(1) translate(0,0); }
+/* drifting sakura petals */
+@keyframes petal-fall {
+  0% {
+    transform: translate3d(0, -6vh, 0) rotate(0deg);
+    opacity: 0;
+  }
+  8% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate3d(9vw, 108vh, 0) rotate(680deg);
+    opacity: 0;
+  }
 }
-@keyframes glitch-shift {
-  0%, 88%, 100% { transform: translate(0); filter: none; }
-  89% { transform: translate(-6px, 2px); filter: hue-rotate(40deg) saturate(2); }
-  91% { transform: translate(5px, -2px); }
-  93% { transform: translate(-3px, 1px); filter: invert(0.08) hue-rotate(-30deg); }
-  95% { transform: translate(3px, 0); }
-  97% { transform: translate(0); }
+.petal {
+  position: absolute;
+  top: 0;
+  border-radius: 80% 0 80% 0;
+  background: linear-gradient(135deg, #ffe3ee, #ff9ec4);
+  animation: petal-fall linear infinite;
+  pointer-events: none;
+  will-change: transform, opacity;
 }
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.15;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.25);
+  }
+}
+.star-dot {
+  position: absolute;
+  border-radius: 9999px;
+  background: #fff;
+  animation: twinkle ease-in-out infinite;
+  pointer-events: none;
+}
+
 @keyframes float-slow {
-  0%,100% { transform: translateY(0px); }
-  50% { transform: translateY(-10px); }
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
 }
-@keyframes aurora-pan {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
+.animate-float-slow {
+  animation: float-slow 5s ease-in-out infinite;
 }
-@keyframes shimmer-line {
-  0% { transform: translateX(-100%); }
-  100% { transform: translateX(200%); }
-}
-@keyframes pulse-glow {
-  0%,100% { box-shadow: 0 0 0 0 rgba(139,92,246,0.5); }
-  50% { box-shadow: 0 0 0 12px rgba(139,92,246,0); }
-}
-@keyframes scanline-move {
-  0% { top: -10%; }
-  100% { top: 110%; }
-}
-@keyframes spin-slow { to { transform: rotate(360deg); } }
 
-.animate-kenburns-css { animation: kenburns-css 8s ease-in-out infinite; }
-.animate-glitch-css { animation: glitch-shift 3.2s steps(1) infinite; }
-.animate-float-slow { animation: float-slow 5s ease-in-out infinite; }
-.animate-aurora { background-size: 200% 200%; animation: aurora-pan 6s ease infinite; }
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+.animate-marquee {
+  animation: marquee 26s linear infinite;
+}
 
-.text-stroke {
-  -webkit-text-stroke: 1px rgba(255,255,255,0.25);
+@keyframes eq-bounce {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+.eq-bar {
+  transform-origin: bottom;
+  animation: eq-bounce 0.9s ease-in-out infinite;
+}
+
+@keyframes glow-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 209, 102, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 14px rgba(255, 209, 102, 0);
+  }
+}
+.glow-pulse {
+  animation: glow-pulse 2.2s ease-in-out infinite;
+}
+
+/* hanko seal stamp */
+.hanko {
+  background: #e63946;
+  color: #fff6e9;
+  box-shadow: inset 0 0 0 2px rgba(255, 246, 233, 0.85), 0 6px 20px rgba(230, 57, 70, 0.45);
+}
+
+/* outlined display text */
+.text-hollow {
+  -webkit-text-stroke: 1.5px rgba(255, 246, 233, 0.4);
   color: transparent;
 }
 
-/* canvas pixel rendering toggle */
-.pixelated { image-rendering: pixelated; }
-
-/* hide color input default */
-input[type="color"] {
-  -webkit-appearance: none; appearance: none;
-  background: transparent; border: none; padding: 0; cursor: pointer;
+.reveal-card {
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease, border-color 0.35s ease;
 }
-input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
-input[type="color"]::-webkit-color-swatch { border: 2px solid rgba(255,255,255,0.2); border-radius: 10px; }
+.reveal-card:hover {
+  transform: translateY(-6px);
+}
