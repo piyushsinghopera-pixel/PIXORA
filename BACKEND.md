@@ -1,10 +1,8 @@
-# MUSUBI Backend — real registrations (Supabase)
+# MUSUBI Backend — real registrations (Supabase project: “MUSUBI HACKATHON”)
 
-The registration form is wired to a real Postgres database via Supabase.
-No mock data: submitting the form inserts a row into
-`public.musubi_registrations`.
-
-## How it works
+Every registration on the site is a real row in Postgres. There is **no
+demo mode and no localStorage fallback** — if the backend env vars are not
+configured, the form refuses to submit instead of pretending to save.
 
 ```
 Browser form ──► src/hackathon/registrations.ts ──► Supabase REST API
@@ -15,44 +13,50 @@ Browser form ──► src/hackathon/registrations.ts ──► Supabase REST AP
                                    team_name · dietary_preference · why
 ```
 
-- **Duplicates are rejected by the database** itself (`email` is UNIQUE) —
-  one ticket per hacker.
-- **RLS is on:** the public (anon) key may only INSERT. Nobody can read
-  emails/names through the API — organisers read registrations in the
-  Supabase dashboard (Table Editor → `musubi_registrations`) or with the
-  service-role key.
-- **Live counter:** the RPC `registration_count()` returns only a number,
-  used for the "N hackers already registered" badge.
-- **Ticket codes** (`MUSUBI-2027-XXXXX`) are generated on submit and stored
-  with the row; check-in on the day = match name/email/ticket.
-- **Fallback:** if the env vars below are missing, the site runs in
-  *demo mode* (localStorage) and the UI badge says so. Production must
-  always set the env vars.
+## Where the data lives
 
-## Setup (already done for the preview project)
+- **Supabase project:** `MUSUBI HACKATHON` (region `ap-south-1`, Mumbai)
+- **Table:** `public.musubi_registrations` — schema in
+  [`supabase/schema.sql`](supabase/schema.sql)
+- **View registrations:** Supabase Dashboard → MUSUBI HACKATHON →
+  Table Editor → `musubi_registrations`
 
-The schema in [`supabase/schema.sql`](supabase/schema.sql) has been applied
-to the project's Supabase project (the `PIXORA` project, restored from pause).
-To reproduce on a fresh project: create a project at supabase.com, then run
-`supabase/schema.sql` in SQL Editor.
+## Rules enforced by the database
+
+- `email` is **UNIQUE** — one ticket per hacker, duplicates rejected by
+  Postgres itself.
+- `team_size` must be *Solo — match me*, *Team of 2*, *Team of 3* or
+  *Team of 4* (checked in SQL).
+- `dietary_preference` must be Vegetarian / Non-vegetarian / Vegan.
+- **RLS on:** the public publishable key may only INSERT. Nobody can read
+  names/emails through the API — organisers read them in the dashboard.
+- `registration_count()` RPC returns only a number for the public
+  “N hackers already registered” badge.
+
+## Test the registration setup yourself
+
+1. Open the preview link → scroll to **Register**.
+2. Fill the form (use your own email) → **Register free**.
+3. You should get a confetti burst + a ticket code `MUSUBI-2027-XXXXX`.
+4. Open Supabase Dashboard → **MUSUBI HACKATHON** → Table Editor →
+   `musubi_registrations` — your row is there.
+5. Try registering again with the same email → the database rejects it
+   with “This email is already registered…”.
 
 ## Environment variables
 
-Copy `.env.example` → `.env` (never commit `.env`):
+Local/preview (`.env`, never committed — see `.env.example`):
 
 ```
 VITE_SUPABASE_URL=https://<project-ref>.supabase.co
-VITE_SUPABASE_ANON_KEY=<publishable/anon key from Project Settings → API>
+VITE_SUPABASE_ANON_KEY=<publishable key from Project Settings → API>
 ```
 
-## Deploying (Vercel)
+**Vercel:** add the same two variables in Project Settings →
+Environment Variables, then redeploy. (Do this when you ask to deploy.)
 
-When the site is deployed to Vercel, add the **same two variables** in
-Vercel → Project → Settings → Environment Variables, then redeploy.
-The preview link in Arena reads the local `.env` automatically.
+## Fresh-setup notes
 
-## Next backend steps (when you're ready)
-
-- Email the ticket + venue reveal to the registrant (Resend / SMTP)
-- Organiser admin view (list/search registrations, export CSV)
-- Team-matching board for solo hackers
+The schema was applied to the MUSUBI HACKATHON project and smoke-tested
+(insert → count → delete). To reproduce on another project, run
+`supabase/schema.sql` in SQL Editor once.

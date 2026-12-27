@@ -261,3 +261,155 @@ body,
 .reveal-card:hover {
   transform: translateY(-6px);
 }
+
+/* ================= animations (real-finish polish pass) ================= */
+
+/* slow cinematic zoom on the hero artwork */
+@keyframes kenburns-slow {
+  from {
+    transform: scale(1.03) translateY(0);
+  }
+  to {
+    transform: scale(1.14) translateY(-1.5%);
+  }
+}
+.hero-img {
+  animation: kenburns-slow 26s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+/* hero title letters rise in one by one */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(34px) rotate(2deg);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+.hero-letter {
+  display: inline-block;
+  opacity: 0;
+  animation: rise-in 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.fade-up {
+  opacity: 0;
+  animation: fade-up 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* scroll-triggered reveal (IntersectionObserver adds .is-visible) */
+.reveal-base {
+  opacity: 0;
+  transform: translateY(28px);
+  filter: blur(4px);
+  transition:
+    opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.8s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.8s ease;
+  will-change: opacity, transform, filter;
+}
+.reveal-base.is-visible {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+
+/* shooting stars across the hero sky */
+@keyframes shoot {
+  0%,
+  52% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(-32deg);
+  }
+  56% {
+    opacity: 1;
+  }
+  68% {
+    opacity: 0;
+    transform: translate3d(-36vw, 21vh, 0) rotate(-32deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-36vw, 21vh, 0) rotate(-32deg);
+  }
+}
+.shooting-star {
+  position: absolute;
+  width: 150px;
+  height: 2px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.95), transparent);
+  opacity: 0;
+  animation: shoot 9s linear infinite;
+  pointer-events: none;
+}
+
+/* light sweep across cards on hover */
+.shine-card {
+  position: relative;
+  overflow: hidden;
+}
+.shine-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.16) 48%, transparent 62%);
+  transform: translateX(-120%);
+  transition: transform 0.9s ease;
+  pointer-events: none;
+}
+.shine-card:hover::after {
+  transform: translateX(120%);
+}
+
+/* animated underline for nav links */
+.nav-link {
+  position: relative;
+}
+.nav-link::after {
+  content: "";
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 4px;
+  height: 2px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #ff7a59, #ffd166);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.35s ease;
+}
+.nav-link:hover::after {
+  transform: scaleX(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-img,
+  .petal,
+  .shooting-star,
+  .animate-marquee {
+    animation: none;
+  }
+  .hero-letter,
+  .fade-up,
+  .reveal-base {
+    opacity: 1;
+    transform: none;
+    filter: none;
+    animation: none;
+  }
+}

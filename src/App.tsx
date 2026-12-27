@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import confetti from "canvas-confetti";
 import {
   ArrowRight,
   CalendarDays,
@@ -25,7 +26,7 @@ import {
 } from "lucide-react";
 import { startAmbience } from "./hackathon/music";
 import {
-  BACKEND_MODE,
+  BACKEND_CONFIGURED,
   fetchRegistrationCount,
   registerHacker,
 } from "./hackathon/registrations";
@@ -35,6 +36,7 @@ import {
 /*  結び (musubi) = "to tie / to knot" — tying people, ideas & code   */
 /*  into one thread, like the journey in Suzume.                      */
 /*  Exact Delhi venue reveals soon · topic revealed only at venue     */
+/*  Backend: Supabase project “MUSUBI HACKATHON” (real registrations) */
 /* ------------------------------------------------------------------ */
 
 const EVENT_DATE = new Date("2027-01-30T09:00:00+05:30").getTime();
@@ -67,6 +69,58 @@ function usePetals(count: number): Petal[] {
         opacity: 0.45 + ((i * 11) % 50) / 100,
       })),
     [count],
+  );
+}
+
+/** Scroll-triggered fade/rise reveal wrapper. */
+function Reveal({
+  children,
+  delay = 0,
+  className = "",
+}: {
+  children: ReactNode;
+  delay?: number;
+  className?: string;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const obs = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setVisible(true);
+          obs.disconnect();
+        }
+      },
+      { threshold: 0.1, rootMargin: "0px 0px -40px 0px" },
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+  return (
+    <div
+      ref={ref}
+      className={`reveal-base ${visible ? "is-visible" : ""} ${className}`}
+      style={{ transitionDelay: `${delay}ms` }}
+    >
+      {children}
+    </div>
+  );
+}
+
+function fireCelebration() {
+  const colors = ["#ffd166", "#ff7a59", "#ffc2d4", "#fff6e9", "#8ec5ff"];
+  const base = { colors, zIndex: 9999, disableForReducedMotion: true };
+  confetti({ ...base, particleCount: 85, spread: 80, origin: { y: 0.65 } });
+  window.setTimeout(
+    () => confetti({ ...base, particleCount: 50, angle: 60, spread: 60, origin: { x: 0, y: 0.7 } }),
+    180,
+  );
+  window.setTimeout(
+    () => confetti({ ...base, particleCount: 50, angle: 120, spread: 60, origin: { x: 1, y: 0.7 } }),
+    340,
   );
 }
 
@@ -204,6 +258,7 @@ export default function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [musicOn, setMusicOn] = useState(false);
   const [musicBusy, setMusicBusy] = useState(false);
+  const [scrollPct, setScrollPct] = useState(0);
   const ambienceRef = useRef<{ stop: () => void } | null>(null);
 
   const [openFaq, setOpenFaq] = useState<number | null>(0);
@@ -217,7 +272,7 @@ export default function App() {
     dietary: DIETARY[0],
     why: "",
   });
-  const [ticket, setTicket] = useState<{ code: string; mode: "supabase" | "local" } | null>(null);
+  const [ticket, setTicket] = useState<string | null>(null);
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [registeredCount, setRegisteredCount] = useState<number | null>(null);
@@ -232,6 +287,17 @@ export default function App() {
     return () => {
       alive = false;
     };
+  }, []);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const h = document.documentElement;
+      const max = h.scrollHeight - h.clientHeight;
+      setScrollPct(max > 0 ? (h.scrollTop / max) * 100 : 0);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
   useEffect(() => {
@@ -265,8 +331,9 @@ export default function App() {
     setSubmitting(true);
     try {
       const result = await registerHacker(form);
-      setTicket({ code: result.ticketCode, mode: result.mode });
+      setTicket(result.ticketCode);
       setRegisteredCount((c) => (typeof c === "number" ? c + 1 : c));
+      fireCelebration();
     } catch (err) {
       setFormError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
     } finally {
@@ -293,6 +360,13 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#0a0f2a] text-[#fff6e9] antialiased">
+      {/* scroll progress */}
+      <div
+        className="fixed left-0 top-0 z-[70] h-[3px] bg-gradient-to-r from-[#ff7a59] via-[#ffb37a] to-[#ffd166] transition-[width] duration-150 ease-out"
+        style={{ width: `${scrollPct}%` }}
+        aria-hidden
+      />
+
       {/* ======================= NAV ======================= */}
       <header className="fixed inset-x-0 top-0 z-50 border-b border-white/10 bg-[#0a0f2a]/80 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
@@ -309,7 +383,7 @@ export default function App() {
               <a
                 key={n.href}
                 href={n.href}
-                className="rounded-full px-4 py-2 text-sm font-semibold text-white/80 transition hover:bg-white/10 hover:text-white"
+                className="nav-link rounded-full px-4 py-2 text-sm font-semibold text-white/80 transition hover:bg-white/10 hover:text-white"
               >
                 <span className="font-mincho mr-1.5 text-[#ffc2d4]">{n.jp}</span>
                 {n.label}
@@ -370,10 +444,13 @@ export default function App() {
         <img
           src="/images/hero-door.jpg"
           alt="A glowing wooden door standing open on a green hill at sunset, a white cat and a small chair beside it, under a vast anime sky"
-          className="absolute inset-0 h-full w-full object-cover"
+          className="hero-img absolute inset-0 h-full w-full object-cover"
         />
         <div className="absolute inset-0 bg-gradient-to-b from-[#0a0f2a]/70 via-transparent to-[#0a0f2a]" />
         <div className="absolute inset-0 bg-gradient-to-r from-[#0a0f2a]/55 via-transparent to-transparent" />
+        <span className="shooting-star" style={{ top: "16%", right: "12%", animationDelay: "1.5s" }} aria-hidden />
+        <span className="shooting-star" style={{ top: "9%", right: "38%", animationDelay: "5s" }} aria-hidden />
+        <span className="shooting-star" style={{ top: "24%", right: "55%", animationDelay: "7.5s" }} aria-hidden />
         {petals.map((p, i) => (
           <span
             key={i}
@@ -398,21 +475,26 @@ export default function App() {
 
         <div className="relative z-10 mx-auto w-full max-w-7xl px-4 pb-14 pt-36 sm:px-6">
           <div className="max-w-3xl">
-            <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/25 bg-black/30 px-4 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#ffd166] backdrop-blur sm:text-sm sm:tracking-[0.2em]">
+            <p className="fade-up mb-4 inline-flex items-center gap-2 rounded-full border border-white/25 bg-black/30 px-4 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#ffd166] backdrop-blur sm:text-sm sm:tracking-[0.2em]" style={{ animationDelay: "0.1s" }}>
               <Sparkles className="h-4 w-4 shrink-0" /> <span>12 Hours · New Delhi · Free Food All Day</span>
             </p>
             <h1 className="font-mincho whitespace-nowrap text-[13.5vw] font-black leading-[0.95] tracking-tight drop-shadow-2xl sm:text-7xl lg:text-8xl">
-              MUSUBI
-              <span className="font-jp ml-2 align-middle text-[0.48em] font-black text-[#ffd166] sm:ml-3 sm:text-[0.55em]">結び</span>
+              <span className="sr-only">MUSUBI</span>
+              <span aria-hidden>
+                {"MUSUBI".split("").map((ch, i) => (
+                  <span key={i} className="hero-letter" style={{ animationDelay: `${0.15 + i * 0.09}s` }}>{ch}</span>
+                ))}
+              </span>
+              <span className="hero-letter font-jp ml-2 align-middle text-[0.48em] font-black text-[#ffd166] sm:ml-3 sm:text-[0.55em]" style={{ animationDelay: "0.75s" }}>結び</span>
             </h1>
-            <p className="font-mincho mt-3 text-xl font-semibold text-[#ffc2d4] sm:text-2xl">あなたの発想を、星に結べ。</p>
-            <p className="mt-4 max-w-xl text-base font-medium leading-relaxed text-white/90 drop-shadow sm:text-lg">
+            <p className="fade-up font-mincho mt-3 text-xl font-semibold text-[#ffc2d4] sm:text-2xl" style={{ animationDelay: "0.85s" }}>あなたの発想を、星に結べ。</p>
+            <p className="fade-up mt-4 max-w-xl text-base font-medium leading-relaxed text-white/90 drop-shadow sm:text-lg" style={{ animationDelay: "1s" }}>
               <strong className="text-white">Tie your idea to the stars.</strong> A 12-hour hackathon in New Delhi.
               The topic stays secret until you walk through our door — then you and your team of 2–4
               have until 9 PM to build it.
             </p>
 
-            <div className="mt-5 flex flex-wrap gap-2">
+            <div className="fade-up mt-5 flex flex-wrap gap-2" style={{ animationDelay: "1.15s" }}>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e63946] px-3.5 py-1.5 text-xs font-black text-white shadow-lg sm:text-sm">
                 <EyeOff className="h-4 w-4" /> Topic reveals only at the venue
               </span>
@@ -424,7 +506,7 @@ export default function App() {
               </span>
             </div>
 
-            <div className="mt-7 flex flex-wrap items-center gap-3">
+            <div className="fade-up mt-7 flex flex-wrap items-center gap-3" style={{ animationDelay: "1.3s" }}>
               <a
                 href="#register"
                 className="inline-flex items-center gap-2 rounded-full bg-[#e63946] px-7 py-3.5 text-base font-black text-white shadow-xl shadow-red-950/50 transition hover:-translate-y-0.5 hover:bg-[#f04b5a]"
@@ -440,12 +522,12 @@ export default function App() {
                 {musicOn ? "Music playing — tap to stop" : "Play the Suzume-style ambience"}
               </button>
             </div>
-            <p className="mt-3 flex items-center gap-2 text-xs font-medium text-white/75">
+            <p className="fade-up mt-3 flex items-center gap-2 text-xs font-medium text-white/75" style={{ animationDelay: "1.45s" }}>
               <Music4 className="h-3.5 w-3.5" /> Original generative piano &amp; koto-style plucks made live in your browser — no download, no copyrighted track.
             </p>
           </div>
 
-          <div className="mt-12 grid gap-3 rounded-3xl border border-white/20 bg-[#0a0f2a]/70 p-4 shadow-2xl backdrop-blur-xl sm:grid-cols-[1.3fr_repeat(4,1fr)] sm:p-5">
+          <div className="fade-up mt-12 grid gap-3 rounded-3xl border border-white/20 bg-[#0a0f2a]/70 p-4 shadow-2xl backdrop-blur-xl sm:grid-cols-[1.3fr_repeat(4,1fr)] sm:p-5" style={{ animationDelay: "1.6s" }}>
             <div className="flex items-center gap-3">
               <CalendarDays className="h-9 w-9 shrink-0 text-[#ffb37a]" />
               <div>
@@ -484,77 +566,83 @@ export default function App() {
       {/* ======================= STORY ======================= */}
       <section id="story" className="washi relative scroll-mt-20 bg-[#fff6e9] text-[#141b3d]">
         <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:py-28">
-          <p className="font-mincho text-sm font-bold tracking-[0.35em] text-[#e63946]">物語 — THE STORY</p>
-          <h2 className="font-mincho mt-3 max-w-3xl text-4xl font-black leading-tight sm:text-5xl">
-            Every great product starts as a closed door.
-            <span className="text-[#e63946]"> Ours opens at 10 AM — and you have 12 hours.</span>
-          </h2>
-          <p className="mt-5 max-w-2xl text-lg leading-relaxed text-[#141b3d]/75">
-            In Suzume, a journey across Japan ties strangers, places and memories into one thread. MUSUBI works
-            the same way: we bring hackers together in New Delhi, reveal the secret topic only when you arrive,
-            and every team of 2–4 builds before the sun sets at 9 PM. The exact venue in Delhi reveals soon —
-            registered hackers get it first.
-          </p>
+          <Reveal>
+            <p className="font-mincho text-sm font-bold tracking-[0.35em] text-[#e63946]">物語 — THE STORY</p>
+            <h2 className="font-mincho mt-3 max-w-3xl text-4xl font-black leading-tight sm:text-5xl">
+              Every great product starts as a closed door.
+              <span className="text-[#e63946]"> Ours opens at 10 AM — and you have 12 hours.</span>
+            </h2>
+            <p className="mt-5 max-w-2xl text-lg leading-relaxed text-[#141b3d]/75">
+              In Suzume, a journey across Japan ties strangers, places and memories into one thread. MUSUBI works
+              the same way: we bring hackers together in New Delhi, reveal the secret topic only when you arrive,
+              and every team of 2–4 builds before the sun sets at 9 PM. The exact venue in Delhi reveals soon —
+              registered hackers get it first.
+            </p>
+          </Reveal>
 
           <div className="mt-12 grid items-center gap-10 lg:grid-cols-2">
-            <figure className="group relative overflow-hidden rounded-[2rem] shadow-2xl shadow-indigo-900/30">
-              <img
-                src="/images/team-night.jpg"
-                alt="Students laughing and coding together at night under lanterns, Mt Fuji and a starry sky outside the window"
-                className="aspect-[4/3] w-full object-cover object-[center_80%] transition duration-700 group-hover:scale-105"
-              />
-              <figcaption className="absolute bottom-4 left-4 rounded-full bg-[#0a0f2a]/85 px-4 py-2 text-sm font-bold text-[#ffd166] backdrop-blur">
-                <span className="font-mincho mr-2">真夜中</span> Midnight hacking, 2026 edition
-              </figcaption>
-              <span className="hanko font-mincho absolute right-5 top-5 flex h-14 w-14 rotate-6 items-center justify-center rounded-xl text-xl font-black">結</span>
-            </figure>
+            <Reveal>
+              <figure className="group relative overflow-hidden rounded-[2rem] shadow-2xl shadow-indigo-900/30">
+                <img
+                  src="/images/team-night.jpg"
+                  alt="Students laughing and coding together at night under lanterns, Mt Fuji and a starry sky outside the window"
+                  className="aspect-[4/3] w-full object-cover object-[center_80%] transition duration-700 group-hover:scale-105"
+                />
+                <figcaption className="absolute bottom-4 left-4 rounded-full bg-[#0a0f2a]/85 px-4 py-2 text-sm font-bold text-[#ffd166] backdrop-blur">
+                  <span className="font-mincho mr-2">真夜中</span> Midnight hacking, 2026 edition
+                </figcaption>
+                <span className="hanko animate-float-slow font-mincho absolute right-5 top-5 flex h-14 w-14 rotate-6 items-center justify-center rounded-xl text-xl font-black">結</span>
+              </figure>
+            </Reveal>
 
-            <div className="space-y-4">
-              {[
-                {
-                  icon: Lock,
-                  jp: "扉を探す",
-                  title: "1. The topic drops at the venue",
-                  desc: "No peeking, no pre-building. The real problem statements are revealed live at 10:00 AM in Delhi — that door opens only for people in the room.",
-                },
-                {
-                  icon: Users,
-                  jp: "糸を結ぶ",
-                  title: "2. Tie your team of 2–4",
-                  desc: "結び means “to tie”. Solo? Register solo and we'll knot you into a team of 2–4 coders, designers and storytellers at 10:30 AM.",
-                },
-                {
-                  icon: Zap,
-                  jp: "未来を開く",
-                  title: "3. Build & open the future by 9 PM",
-                  desc: "Ship a working demo in one day, present it live on stage at 8 PM, and take the prize money home — fed free all day long.",
-                },
-              ].map((s) => (
-                <article key={s.title} className="reveal-card flex gap-4 rounded-3xl border border-[#141b3d]/10 bg-white/80 p-5 shadow-sm hover:border-[#e63946]/30 hover:shadow-xl">
-                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#141b3d] text-[#ffd166]">
-                    <s.icon className="h-6 w-6" />
-                  </span>
-                  <div>
-                    <p className="font-mincho text-xs font-bold tracking-[0.25em] text-[#e63946]">{s.jp}</p>
-                    <h3 className="text-lg font-black">{s.title}</h3>
-                    <p className="mt-1 leading-relaxed text-[#141b3d]/70">{s.desc}</p>
-                  </div>
-                </article>
-              ))}
-
-              <div className="grid grid-cols-3 gap-3 pt-2 text-center">
+            <Reveal delay={140}>
+              <div className="space-y-4">
                 {[
-                  { v: "12h", l: "Non-stop" },
-                  { v: "2–4", l: "Team size" },
-                  { v: "₹3L+", l: "Prize pool" },
+                  {
+                    icon: Lock,
+                    jp: "扉を探す",
+                    title: "1. The topic drops at the venue",
+                    desc: "No peeking, no pre-building. The real problem statements are revealed live at 10:00 AM in Delhi — that door opens only for people in the room.",
+                  },
+                  {
+                    icon: Users,
+                    jp: "糸を結ぶ",
+                    title: "2. Tie your team of 2–4",
+                    desc: "結び means “to tie”. Solo? Register solo and we'll knot you into a team of 2–4 coders, designers and storytellers at 10:30 AM.",
+                  },
+                  {
+                    icon: Zap,
+                    jp: "未来を開く",
+                    title: "3. Build & open the future by 9 PM",
+                    desc: "Ship a working demo in one day, present it live on stage at 8 PM, and take the prize money home — fed free all day long.",
+                  },
                 ].map((s) => (
-                  <div key={s.l} className="rounded-2xl bg-[#141b3d] px-3 py-4 text-[#fff6e9]">
-                    <p className="font-display text-2xl font-black text-[#ffd166]">{s.v}</p>
-                    <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-white/70">{s.l}</p>
-                  </div>
+                  <article key={s.title} className="shine-card reveal-card flex gap-4 rounded-3xl border border-[#141b3d]/10 bg-white/80 p-5 shadow-sm hover:border-[#e63946]/30 hover:shadow-xl">
+                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#141b3d] text-[#ffd166]">
+                      <s.icon className="h-6 w-6" />
+                    </span>
+                    <div>
+                      <p className="font-mincho text-xs font-bold tracking-[0.25em] text-[#e63946]">{s.jp}</p>
+                      <h3 className="text-lg font-black">{s.title}</h3>
+                      <p className="mt-1 leading-relaxed text-[#141b3d]/70">{s.desc}</p>
+                    </div>
+                  </article>
                 ))}
+
+                <div className="grid grid-cols-3 gap-3 pt-2 text-center">
+                  {[
+                    { v: "12h", l: "Non-stop" },
+                    { v: "2–4", l: "Team size" },
+                    { v: "₹3L+", l: "Prize pool" },
+                  ].map((s) => (
+                    <div key={s.l} className="rounded-2xl bg-[#141b3d] px-3 py-4 text-[#fff6e9]">
+                      <p className="font-display text-2xl font-black text-[#ffd166]">{s.v}</p>
+                      <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-white/70">{s.l}</p>
+                    </div>
+                  ))}
+                </div>
               </div>
-            </div>
+            </Reveal>
           </div>
         </div>
       </section>
@@ -562,39 +650,43 @@ export default function App() {
       {/* ======================= TRACKS ======================= */}
       <section id="tracks" className="shoji-dark scroll-mt-20 bg-[#0a0f2a]">
         <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:py-28">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className="font-mincho text-sm font-bold tracking-[0.35em] text-[#ffb37a]">部門 — THE FOUR DOORS</p>
-              <h2 className="font-mincho mt-3 text-4xl font-black sm:text-5xl">Pick a door. <span className="text-[#ffd166]">The topic stays secret.</span></h2>
+          <Reveal>
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="font-mincho text-sm font-bold tracking-[0.35em] text-[#ffb37a]">部門 — THE FOUR DOORS</p>
+                <h2 className="font-mincho mt-3 text-4xl font-black sm:text-5xl">Pick a door. <span className="text-[#ffd166]">The topic stays secret.</span></h2>
+              </div>
+              <p className="max-w-sm text-white/70">
+                Four broad doors to register for today. The exact problem statements behind them are revealed only at
+                the venue at 10:00 AM — so nobody gets a head start.
+              </p>
             </div>
-            <p className="max-w-sm text-white/70">
-              Four broad doors to register for today. The exact problem statements behind them are revealed only at
-              the venue at 10:00 AM — so nobody gets a head start.
-            </p>
-          </div>
+          </Reveal>
 
           <div className="mt-12 grid gap-5 md:grid-cols-2 xl:grid-cols-4">
-            {TRACKS.map((t) => (
-              <article key={t.en} className={`reveal-card group relative overflow-hidden rounded-[1.75rem] border bg-gradient-to-b p-6 backdrop-blur ${t.color}`}>
-                <p className="text-hollow font-mincho absolute -right-2 top-2 text-6xl font-black opacity-60" aria-hidden>{t.jp.slice(0, 1)}</p>
-                <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-black ${t.chip}`}>
-                  <t.icon className="h-3.5 w-3.5" /> {t.prize}
-                </span>
-                <p className="font-mincho mt-6 text-3xl font-black">{t.jp}</p>
-                <p className="text-xs font-bold uppercase tracking-[0.25em] text-white/60">{t.romaji}</p>
-                <h3 className="mt-2 text-xl font-black">{t.en}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-white/75">{t.desc}</p>
-                <ul className="mt-4 space-y-1.5">
-                  {t.ideas.map((i) => (
-                    <li key={i} className="flex items-center gap-2 text-sm font-semibold text-white/85">
-                      <Check className="h-4 w-4 shrink-0 text-[#ffd166]" /> {i}
-                    </li>
-                  ))}
-                </ul>
-                <a href="#register" className="mt-6 inline-flex items-center gap-1.5 text-sm font-black text-[#ffd166] hover:gap-2.5 transition-all">
-                  Enter this track <ArrowRight className="h-4 w-4" />
-                </a>
-              </article>
+            {TRACKS.map((t, i) => (
+              <Reveal key={t.en} delay={i * 110} className="h-full">
+                <article className={`shine-card reveal-card group relative h-full overflow-hidden rounded-[1.75rem] border bg-gradient-to-b p-6 backdrop-blur ${t.color}`}>
+                  <p className="text-hollow font-mincho absolute -right-2 top-2 text-6xl font-black opacity-60" aria-hidden>{t.jp.slice(0, 1)}</p>
+                  <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-black ${t.chip}`}>
+                    <t.icon className="h-3.5 w-3.5" /> {t.prize}
+                  </span>
+                  <p className="font-mincho mt-6 text-3xl font-black">{t.jp}</p>
+                  <p className="text-xs font-bold uppercase tracking-[0.25em] text-white/60">{t.romaji}</p>
+                  <h3 className="mt-2 text-xl font-black">{t.en}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-white/75">{t.desc}</p>
+                  <ul className="mt-4 space-y-1.5">
+                    {t.ideas.map((idea) => (
+                      <li key={idea} className="flex items-center gap-2 text-sm font-semibold text-white/85">
+                        <Check className="h-4 w-4 shrink-0 text-[#ffd166]" /> {idea}
+                      </li>
+                    ))}
+                  </ul>
+                  <a href="#register" className="mt-6 inline-flex items-center gap-1.5 text-sm font-black text-[#ffd166] hover:gap-2.5 transition-all">
+                    Enter this track <ArrowRight className="h-4 w-4" />
+                  </a>
+                </article>
+              </Reveal>
             ))}
           </div>
         </div>
@@ -603,31 +695,35 @@ export default function App() {
       {/* ======================= SCHEDULE ======================= */}
       <section id="schedule" className="scroll-mt-20 bg-[#141b3d]">
         <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:py-28">
-          <p className="font-mincho text-sm font-bold tracking-[0.35em] text-[#ffc2d4]">日程 — 12 HOURS, PLANNED</p>
-          <h2 className="font-mincho mt-3 max-w-3xl text-4xl font-black leading-tight sm:text-5xl">
-            One day in Delhi. <span className="text-[#ffb37a]">Door to door in 12 hours.</span>
-          </h2>
-          <p className="mt-4 flex flex-wrap items-center gap-2 text-sm font-semibold text-white/70">
-            <Clock3 className="h-4 w-4 text-[#ffd166]" /> Saturday 30 Jan 2027 · 9:00 AM – 9:00 PM IST ·
-            <UtensilsCrossed className="h-4 w-4 text-[#ffd166]" /> Breakfast, lunch &amp; dinner free
-          </p>
+          <Reveal>
+            <p className="font-mincho text-sm font-bold tracking-[0.35em] text-[#ffc2d4]">日程 — 12 HOURS, PLANNED</p>
+            <h2 className="font-mincho mt-3 max-w-3xl text-4xl font-black leading-tight sm:text-5xl">
+              One day in Delhi. <span className="text-[#ffb37a]">Door to door in 12 hours.</span>
+            </h2>
+            <p className="mt-4 flex flex-wrap items-center gap-2 text-sm font-semibold text-white/70">
+              <Clock3 className="h-4 w-4 text-[#ffd166]" /> Saturday 30 Jan 2027 · 9:00 AM – 9:00 PM IST ·
+              <UtensilsCrossed className="h-4 w-4 text-[#ffd166]" /> Breakfast, lunch &amp; dinner free
+            </p>
+          </Reveal>
 
           <ol className="relative mt-12 space-y-3 before:absolute before:bottom-4 before:left-[74px] before:top-2 before:w-px before:bg-gradient-to-b before:from-[#ffd166] before:via-[#ff7a59] before:to-[#e63946] sm:before:left-[150px]">
-            {SCHEDULE.map((s) => (
+            {SCHEDULE.map((s, i) => (
               <li key={s.time + s.title} className="relative flex items-start gap-4 sm:gap-6">
                 <div className="relative z-10 w-[52px] shrink-0 text-right sm:w-[120px]">
                   <span className={`font-display text-base font-black tabular-nums sm:text-lg ${s.highlight ? "text-[#ffd166]" : "text-white"}`}>{s.time}</span>
                   <span className="font-mincho block text-xs font-bold text-[#ffc2d4]">{s.jp}</span>
                 </div>
                 <span className={`relative z-10 mt-1.5 h-3.5 w-3.5 shrink-0 rounded-full border-2 border-[#0a0f2a] ${s.highlight ? "bg-[#ffd166] shadow-[0_0_0_4px_rgba(255,209,102,0.3)]" : "bg-[#ff7a59]"}`} />
-                <article
-                  className={`reveal-card flex-1 rounded-2xl border p-4 sm:p-5 ${
-                    s.highlight ? "border-[#ffd166]/50 bg-[#ffd166]/10" : "border-white/10 bg-white/[0.04] hover:border-white/25"
-                  }`}
-                >
-                  <h3 className="font-black sm:text-lg">{s.title}</h3>
-                  <p className="mt-1 text-sm leading-relaxed text-white/70">{s.desc}</p>
-                </article>
+                <Reveal delay={Math.min(i * 60, 300)} className="flex-1">
+                  <article
+                    className={`shine-card reveal-card rounded-2xl border p-4 sm:p-5 ${
+                      s.highlight ? "border-[#ffd166]/50 bg-[#ffd166]/10" : "border-white/10 bg-white/[0.04] hover:border-white/25"
+                    }`}
+                  >
+                    <h3 className="font-black sm:text-lg">{s.title}</h3>
+                    <p className="mt-1 text-sm leading-relaxed text-white/70">{s.desc}</p>
+                  </article>
+                </Reveal>
               </li>
             ))}
           </ol>
@@ -637,72 +733,81 @@ export default function App() {
       {/* ======================= PRIZES + VENUE ======================= */}
       <section id="prizes" className="shoji-dark scroll-mt-20 bg-[#0a0f2a]">
         <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:py-28">
-          <p className="font-mincho text-sm font-bold tracking-[0.35em] text-[#ffd166]">賞品 — PRIZES</p>
-          <h2 className="font-mincho mt-3 text-4xl font-black sm:text-5xl">₹3,00,000+ on the table. <span className="text-[#ffb37a]">And glory.</span></h2>
+          <Reveal>
+            <p className="font-mincho text-sm font-bold tracking-[0.35em] text-[#ffd166]">賞品 — PRIZES</p>
+            <h2 className="font-mincho mt-3 text-4xl font-black sm:text-5xl">₹3,00,000+ on the table. <span className="text-[#ffb37a]">And glory.</span></h2>
+          </Reveal>
 
           <div className="mt-12 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
             {PRIZES.map((p, i) => (
-              <article
-                key={p.title}
-                className={`reveal-card relative overflow-hidden rounded-[1.75rem] border p-6 ${
-                  i === 0 ? "border-[#ffd166]/60 bg-gradient-to-b from-[#ffd166]/20 to-[#ff7a59]/10" : "border-white/12 bg-white/[0.045]"
-                }`}
-              >
-                {i === 0 && <Trophy className="absolute right-5 top-5 h-8 w-8 text-[#ffd166]" />}
-                <p className="font-mincho text-2xl font-black text-[#ffc2d4]">{p.jp}</p>
-                <h3 className="mt-1 font-black">{p.title}</h3>
-                <p className={`font-display mt-4 text-3xl font-black ${i === 0 ? "text-[#ffd166]" : "text-white"}`}>{p.amount}</p>
-                <p className="mt-2 text-sm leading-relaxed text-white/70">{p.desc}</p>
-              </article>
+              <Reveal key={p.title} delay={i * 110} className="h-full">
+                <article
+                  className={`shine-card reveal-card relative h-full overflow-hidden rounded-[1.75rem] border p-6 ${
+                    i === 0 ? "border-[#ffd166]/60 bg-gradient-to-b from-[#ffd166]/20 to-[#ff7a59]/10" : "border-white/12 bg-white/[0.045]"
+                  }`}
+                >
+                  {i === 0 && <Trophy className="absolute right-5 top-5 h-8 w-8 text-[#ffd166]" />}
+                  <p className="font-mincho text-2xl font-black text-[#ffc2d4]">{p.jp}</p>
+                  <h3 className="mt-1 font-black">{p.title}</h3>
+                  <p className={`font-display mt-4 text-3xl font-black ${i === 0 ? "text-[#ffd166]" : "text-white"}`}>{p.amount}</p>
+                  <p className="mt-2 text-sm leading-relaxed text-white/70">{p.desc}</p>
+                </article>
+              </Reveal>
             ))}
           </div>
 
-          <div className="group relative mt-12 overflow-hidden rounded-[2rem]">
-            <img
-              src="/images/torii-dawn.jpg"
-              alt="A vermilion torii gate among cherry blossoms at dawn, students walking up the steps toward the sunrise"
-              className="h-[420px] w-full object-cover transition duration-700 group-hover:scale-105"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#0a0f2a] via-[#0a0f2a]/35 to-transparent" />
-            <div className="absolute inset-x-0 bottom-0 p-6 sm:p-10">
-              <p className="font-mincho flex items-center gap-2 text-sm font-bold tracking-[0.3em] text-[#ffd166]"><MapPin className="h-4 w-4" /> 会場 — THE VENUE</p>
-              <h3 className="font-mincho mt-2 max-w-2xl text-3xl font-black leading-tight sm:text-4xl">New Delhi — exact venue reveals soon.</h3>
-              <p className="mt-3 max-w-2xl text-white/85">
-                One day, one room, one secret topic. The exact Delhi location will be revealed soon to registered
-                hackers by email — and the topic itself stays locked until 10:00 AM at the venue. Register now so
-                the venue drop lands in your inbox first.
-              </p>
-              <div className="mt-5 flex flex-wrap gap-2">
-                {["Delhi venue · reveals soon", "Free breakfast · lunch · dinner", "Teams of 2–4", "Topic revealed at venue", "Certificates for all"].map((b) => (
-                  <span key={b} className="rounded-full border border-white/30 bg-black/35 px-3.5 py-1.5 text-xs font-bold backdrop-blur">{b}</span>
-                ))}
+          <Reveal delay={120}>
+            <div className="group relative mt-12 overflow-hidden rounded-[2rem]">
+              <img
+                src="/images/torii-dawn.jpg"
+                alt="A vermilion torii gate among cherry blossoms at dawn, students walking up the steps toward the sunrise"
+                className="h-[420px] w-full object-cover transition duration-700 group-hover:scale-105"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#0a0f2a] via-[#0a0f2a]/35 to-transparent" />
+              <div className="absolute inset-x-0 bottom-0 p-6 sm:p-10">
+                <p className="font-mincho flex items-center gap-2 text-sm font-bold tracking-[0.3em] text-[#ffd166]"><MapPin className="h-4 w-4" /> 会場 — THE VENUE</p>
+                <h3 className="font-mincho mt-2 max-w-2xl text-3xl font-black leading-tight sm:text-4xl">New Delhi — exact venue reveals soon.</h3>
+                <p className="mt-3 max-w-2xl text-white/85">
+                  One day, one room, one secret topic. The exact Delhi location will be revealed soon to registered
+                  hackers by email — and the topic itself stays locked until 10:00 AM at the venue. Register now so
+                  the venue drop lands in your inbox first.
+                </p>
+                <div className="mt-5 flex flex-wrap gap-2">
+                  {["Delhi venue · reveals soon", "Free breakfast · lunch · dinner", "Teams of 2–4", "Topic revealed at venue", "Certificates for all"].map((b) => (
+                    <span key={b} className="rounded-full border border-white/30 bg-black/35 px-3.5 py-1.5 text-xs font-bold backdrop-blur">{b}</span>
+                  ))}
+                </div>
               </div>
             </div>
-          </div>
+          </Reveal>
         </div>
       </section>
 
       {/* ======================= FAQ ======================= */}
       <section id="faq" className="washi scroll-mt-20 bg-[#fff6e9] text-[#141b3d]">
         <div className="mx-auto max-w-4xl px-4 py-20 sm:px-6 lg:py-28">
-          <p className="font-mincho text-center text-sm font-bold tracking-[0.35em] text-[#e63946]">質問 — QUESTIONS</p>
-          <h2 className="font-mincho mt-3 text-center text-4xl font-black sm:text-5xl">Before you knock on the door</h2>
+          <Reveal>
+            <p className="font-mincho text-center text-sm font-bold tracking-[0.35em] text-[#e63946]">質問 — QUESTIONS</p>
+            <h2 className="font-mincho mt-3 text-center text-4xl font-black sm:text-5xl">Before you knock on the door</h2>
+          </Reveal>
 
           <div className="mt-12 space-y-3">
             {FAQS.map((f, i) => {
               const open = openFaq === i;
               return (
-                <div key={f.q} className="overflow-hidden rounded-2xl border border-[#141b3d]/12 bg-white/85 shadow-sm">
-                  <button
-                    onClick={() => setOpenFaq(open ? null : i)}
-                    className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left font-black sm:text-lg"
-                    aria-expanded={open}
-                  >
-                    {f.q}
-                    <ChevronDown className={`h-5 w-5 shrink-0 text-[#e63946] transition-transform ${open ? "rotate-180" : ""}`} />
-                  </button>
-                  {open && <p className="border-t border-[#141b3d]/10 px-5 py-4 leading-relaxed text-[#141b3d]/75">{f.a}</p>}
-                </div>
+                <Reveal key={f.q} delay={i * 60}>
+                  <div className="overflow-hidden rounded-2xl border border-[#141b3d]/12 bg-white/85 shadow-sm">
+                    <button
+                      onClick={() => setOpenFaq(open ? null : i)}
+                      className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left font-black sm:text-lg"
+                      aria-expanded={open}
+                    >
+                      {f.q}
+                      <ChevronDown className={`h-5 w-5 shrink-0 text-[#e63946] transition-transform ${open ? "rotate-180" : ""}`} />
+                    </button>
+                    {open && <p className="border-t border-[#141b3d]/10 px-5 py-4 leading-relaxed text-[#141b3d]/75">{f.a}</p>}
+                  </div>
+                </Reveal>
               );
             })}
           </div>
@@ -714,155 +819,157 @@ export default function App() {
         <img src="/images/hero-door.jpg" alt="" aria-hidden className="absolute inset-0 h-full w-full scale-110 object-cover opacity-25 blur-[2px]" />
         <div className="absolute inset-0 bg-gradient-to-b from-[#141b3d] via-[#141b3d]/80 to-[#0a0f2a]" />
         <div className="relative mx-auto grid max-w-7xl gap-10 px-4 py-20 sm:px-6 lg:grid-cols-[1fr_1.05fr] lg:py-28">
-          <div>
-            <p className="font-mincho text-sm font-bold tracking-[0.35em] text-[#ffb37a]">登録 — REGISTER</p>
-            <h2 className="font-mincho mt-3 text-4xl font-black leading-tight sm:text-5xl">
-              Your door is <span className="text-[#ffd166]">waiting.</span>
-              <span className="font-jp mt-2 block text-2xl font-bold text-[#ffc2d4]">扉の向こうで会おう。</span>
-            </h2>
-            <p className="mt-5 max-w-lg leading-relaxed text-white/80">
-              Registration is free and takes 30 seconds. You'll get your ticket code instantly — and registered
-              hackers are the first to know the exact Delhi venue when it reveals.
-            </p>
-            <ul className="mt-7 space-y-3 font-semibold text-white/85">
-              {[
-                "Free entry + free food all day (breakfast, lunch, dinner & snacks)",
-                "Teams of 2–4 — solo? We match you at team formation",
-                "Topic revealed only at the venue, 10:00 AM sharp",
-                "Beginners welcome — mentors at every table",
-              ].map((r) => (
-                <li key={r} className="flex items-center gap-3">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#ffd166] text-[#141b3d]"><Check className="h-4 w-4" /></span>
-                  {r}
-                </li>
-              ))}
-            </ul>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm font-bold backdrop-blur"><Code2 className="h-4 w-4 text-[#ffd166]" /> Beginner-friendly</span>
-              <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm font-bold backdrop-blur"><Users className="h-4 w-4 text-[#ffd166]" /> Teams of 2–4</span>
-              <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm font-bold backdrop-blur"><UtensilsCrossed className="h-4 w-4 text-[#ffd166]" /> Food covered</span>
-              <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm font-bold backdrop-blur"><EyeOff className="h-4 w-4 text-[#ffd166]" /> Secret topic</span>
-            </div>
-            {typeof registeredCount === "number" && registeredCount > 0 && (
-              <p className="mt-6 inline-flex items-center gap-2 rounded-full border border-emerald-300/40 bg-emerald-400/10 px-4 py-2 text-sm font-bold text-emerald-200">
-                <span className="relative flex h-2.5 w-2.5">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-300 opacity-75" />
-                  <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-300" />
-                </span>
-                {registeredCount} hacker{registeredCount === 1 ? "" : "s"} already registered
+          <Reveal>
+            <div>
+              <p className="font-mincho text-sm font-bold tracking-[0.35em] text-[#ffb37a]">登録 — REGISTER</p>
+              <h2 className="font-mincho mt-3 text-4xl font-black leading-tight sm:text-5xl">
+                Your door is <span className="text-[#ffd166]">waiting.</span>
+                <span className="font-jp mt-2 block text-2xl font-bold text-[#ffc2d4]">扉の向こうで会おう。</span>
+              </h2>
+              <p className="mt-5 max-w-lg leading-relaxed text-white/80">
+                Registration is free and takes 30 seconds. You'll get your ticket code instantly — and registered
+                hackers are the first to know the exact Delhi venue when it reveals.
               </p>
-            )}
-          </div>
-
-          <div className="rounded-[2rem] border border-white/20 bg-[#0a0f2a]/85 p-6 shadow-2xl backdrop-blur-xl sm:p-8">
-            {ticket ? (
-              <div className="text-center">
-                <span className="hanko font-mincho mx-auto flex h-16 w-16 rotate-3 items-center justify-center rounded-2xl text-3xl font-black">結</span>
-                <h3 className="font-mincho mt-5 text-2xl font-black">You're in, {form.name.split(" ")[0]}!</h3>
-                <p className="mt-2 text-white/75">
-                  {ticket.mode === "supabase"
-                    ? "Your registration is saved in the MUSUBI database. Keep this ticket code safe — you'll also need it at check-in in Delhi."
-                    : "Demo mode: your ticket is saved in this browser only (backend keys not configured on this preview)."}
-                </p>
-                <p className="font-display mt-6 rounded-2xl border border-dashed border-[#ffd166]/60 bg-[#ffd166]/10 px-4 py-4 text-2xl font-black tracking-widest text-[#ffd166]">{ticket.code}</p>
-                <dl className="mt-6 space-y-2 text-left text-sm">
-                  <div className="flex justify-between rounded-xl bg-white/[0.06] px-4 py-2.5"><dt className="text-white/60">Door (track)</dt><dd className="font-bold">{form.track}</dd></div>
-                  <div className="flex justify-between rounded-xl bg-white/[0.06] px-4 py-2.5"><dt className="text-white/60">Team</dt><dd className="font-bold">{form.teamSize}{isTeam && form.teamName ? ` · ${form.teamName}` : ""}</dd></div>
-                  <div className="flex justify-between rounded-xl bg-white/[0.06] px-4 py-2.5"><dt className="text-white/60">Food</dt><dd className="font-bold">{form.dietary} · free</dd></div>
-                  <div className="flex justify-between rounded-xl bg-white/[0.06] px-4 py-2.5"><dt className="text-white/60">When &amp; where</dt><dd className="font-bold">30 Jan 2027 · 9 AM–9 PM · Delhi</dd></div>
-                </dl>
-                <button
-                  onClick={resetForm}
-                  className="mt-6 text-sm font-bold text-[#ffb37a] underline-offset-4 hover:underline"
-                >
-                  Register another hacker
-                </button>
+              <ul className="mt-7 space-y-3 font-semibold text-white/85">
+                {[
+                  "Free entry + free food all day (breakfast, lunch, dinner & snacks)",
+                  "Teams of 2–4 — solo? We match you at team formation",
+                  "Topic revealed only at the venue, 10:00 AM sharp",
+                  "Beginners welcome — mentors at every table",
+                ].map((r) => (
+                  <li key={r} className="flex items-center gap-3">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#ffd166] text-[#141b3d]"><Check className="h-4 w-4" /></span>
+                    {r}
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm font-bold backdrop-blur"><Code2 className="h-4 w-4 text-[#ffd166]" /> Beginner-friendly</span>
+                <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm font-bold backdrop-blur"><Users className="h-4 w-4 text-[#ffd166]" /> Teams of 2–4</span>
+                <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm font-bold backdrop-blur"><UtensilsCrossed className="h-4 w-4 text-[#ffd166]" /> Food covered</span>
+                <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm font-bold backdrop-blur"><EyeOff className="h-4 w-4 text-[#ffd166]" /> Secret topic</span>
               </div>
-            ) : (
-              <form onSubmit={submitRegistration} noValidate>
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    <h3 className="font-mincho text-2xl font-black">Claim your free seat</h3>
-                    <p className="mt-1 text-sm text-white/65">Real registration — saved straight to our database the moment you submit.</p>
-                  </div>
-                  <span
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-black uppercase tracking-wider ${
-                      BACKEND_MODE === "supabase"
-                        ? "bg-emerald-400/15 text-emerald-300"
-                        : "bg-amber-400/15 text-amber-300"
-                    }`}
-                  >
-                    <span className={`h-2 w-2 rounded-full ${BACKEND_MODE === "supabase" ? "bg-emerald-300" : "bg-amber-300"}`} />
-                    {BACKEND_MODE === "supabase" ? "Backend live" : "Demo mode"}
+              {typeof registeredCount === "number" && registeredCount > 0 && (
+                <p className="mt-6 inline-flex items-center gap-2 rounded-full border border-emerald-300/40 bg-emerald-400/10 px-4 py-2 text-sm font-bold text-emerald-200">
+                  <span className="relative flex h-2.5 w-2.5">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-300 opacity-75" />
+                    <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-300" />
                   </span>
+                  {registeredCount} hacker{registeredCount === 1 ? "" : "s"} already registered
+                </p>
+              )}
+            </div>
+          </Reveal>
+
+          <Reveal delay={150}>
+            <div className="rounded-[2rem] border border-white/20 bg-[#0a0f2a]/85 p-6 shadow-2xl backdrop-blur-xl sm:p-8">
+              {ticket ? (
+                <div className="text-center">
+                  <span className="hanko font-mincho mx-auto flex h-16 w-16 rotate-3 items-center justify-center rounded-2xl text-3xl font-black">結</span>
+                  <h3 className="font-mincho mt-5 text-2xl font-black">You're in, {form.name.split(" ")[0]}!</h3>
+                  <p className="mt-2 text-white/75">
+                    Your registration is saved in the MUSUBI database. Keep this ticket code safe — you'll need it at check-in in Delhi.
+                  </p>
+                  <p className="font-display mt-6 rounded-2xl border border-dashed border-[#ffd166]/60 bg-[#ffd166]/10 px-4 py-4 text-2xl font-black tracking-widest text-[#ffd166]">{ticket}</p>
+                  <dl className="mt-6 space-y-2 text-left text-sm">
+                    <div className="flex justify-between rounded-xl bg-white/[0.06] px-4 py-2.5"><dt className="text-white/60">Door (track)</dt><dd className="font-bold">{form.track}</dd></div>
+                    <div className="flex justify-between rounded-xl bg-white/[0.06] px-4 py-2.5"><dt className="text-white/60">Team</dt><dd className="font-bold">{form.teamSize}{isTeam && form.teamName ? ` · ${form.teamName}` : ""}</dd></div>
+                    <div className="flex justify-between rounded-xl bg-white/[0.06] px-4 py-2.5"><dt className="text-white/60">Food</dt><dd className="font-bold">{form.dietary} · free</dd></div>
+                    <div className="flex justify-between rounded-xl bg-white/[0.06] px-4 py-2.5"><dt className="text-white/60">When &amp; where</dt><dd className="font-bold">30 Jan 2027 · 9 AM–9 PM · Delhi</dd></div>
+                  </dl>
+                  <button
+                    onClick={resetForm}
+                    className="mt-6 text-sm font-bold text-[#ffb37a] underline-offset-4 hover:underline"
+                  >
+                    Register another hacker
+                  </button>
                 </div>
-                <div className="mt-6 space-y-4">
-                  <div className="grid gap-4 sm:grid-cols-2">
+              ) : (
+                <form onSubmit={submitRegistration} noValidate>
+                  <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
-                      <label htmlFor="f-name" className="mb-1.5 block text-sm font-bold">Full name *</label>
-                      <input id="f-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. Piyush Singh" className="w-full rounded-xl border border-white/20 bg-white/[0.07] px-4 py-3 font-medium placeholder:text-white/35 focus:border-[#ffd166] focus:outline-none" />
+                      <h3 className="font-mincho text-2xl font-black">Claim your free seat</h3>
+                      <p className="mt-1 text-sm text-white/65">Saved straight to the MUSUBI database the moment you submit.</p>
+                    </div>
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-black uppercase tracking-wider ${
+                        BACKEND_CONFIGURED
+                          ? "bg-emerald-400/15 text-emerald-300"
+                          : "bg-amber-400/15 text-amber-300"
+                      }`}
+                    >
+                      <span className={`h-2 w-2 rounded-full ${BACKEND_CONFIGURED ? "bg-emerald-300" : "bg-amber-300"}`} />
+                      {BACKEND_CONFIGURED ? "Live registration" : "Opening soon"}
+                    </span>
+                  </div>
+                  <div className="mt-6 space-y-4">
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div>
+                        <label htmlFor="f-name" className="mb-1.5 block text-sm font-bold">Full name *</label>
+                        <input id="f-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. Piyush Singh" className="w-full rounded-xl border border-white/20 bg-white/[0.07] px-4 py-3 font-medium placeholder:text-white/35 focus:border-[#ffd166] focus:outline-none" />
+                      </div>
+                      <div>
+                        <label htmlFor="f-phone" className="mb-1.5 block text-sm font-bold">Phone (optional)</label>
+                        <input id="f-phone" type="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="+91 …" className="w-full rounded-xl border border-white/20 bg-white/[0.07] px-4 py-3 font-medium placeholder:text-white/35 focus:border-[#ffd166] focus:outline-none" />
+                      </div>
                     </div>
                     <div>
-                      <label htmlFor="f-phone" className="mb-1.5 block text-sm font-bold">Phone (optional)</label>
-                      <input id="f-phone" type="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="+91 …" className="w-full rounded-xl border border-white/20 bg-white/[0.07] px-4 py-3 font-medium placeholder:text-white/35 focus:border-[#ffd166] focus:outline-none" />
+                      <label htmlFor="f-email" className="mb-1.5 block text-sm font-bold">Email *</label>
+                      <input id="f-email" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="you@example.com" className="w-full rounded-xl border border-white/20 bg-white/[0.07] px-4 py-3 font-medium placeholder:text-white/35 focus:border-[#ffd166] focus:outline-none" />
+                      <p className="mt-1.5 text-xs text-white/50">Your ticket, the Delhi venue reveal and event updates go to this email.</p>
                     </div>
-                  </div>
-                  <div>
-                    <label htmlFor="f-email" className="mb-1.5 block text-sm font-bold">Email *</label>
-                    <input id="f-email" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="you@example.com" className="w-full rounded-xl border border-white/20 bg-white/[0.07] px-4 py-3 font-medium placeholder:text-white/35 focus:border-[#ffd166] focus:outline-none" />
-                    <p className="mt-1.5 text-xs text-white/50">Your ticket, the Delhi venue reveal and event updates go to this email.</p>
-                  </div>
-                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label htmlFor="f-track" className="mb-1.5 block text-sm font-bold">Choose your door *</label>
+                        <select id="f-track" value={form.track} onChange={(e) => setForm({ ...form, track: e.target.value })} className="w-full rounded-xl border border-white/20 bg-[#141b3d] px-4 py-3 font-medium focus:border-[#ffd166] focus:outline-none">
+                          {TRACKS.map((t) => (
+                            <option key={t.en} value={t.en}>{t.jp} — {t.en}</option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label htmlFor="f-size" className="mb-1.5 block text-sm font-bold">Team size *</label>
+                        <select id="f-size" value={form.teamSize} onChange={(e) => setForm({ ...form, teamSize: e.target.value })} className="w-full rounded-xl border border-white/20 bg-[#141b3d] px-4 py-3 font-medium focus:border-[#ffd166] focus:outline-none">
+                          {TEAM_SIZES.map((s) => (
+                            <option key={s} value={s}>{s}</option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                    {isTeam && (
+                      <div>
+                        <label htmlFor="f-teamname" className="mb-1.5 block text-sm font-bold">Team name (optional)</label>
+                        <input id="f-teamname" value={form.teamName} onChange={(e) => setForm({ ...form, teamName: e.target.value })} placeholder="e.g. Knot Sleepy Coders" className="w-full rounded-xl border border-white/20 bg-white/[0.07] px-4 py-3 font-medium placeholder:text-white/35 focus:border-[#ffd166] focus:outline-none" />
+                      </div>
+                    )}
                     <div>
-                      <label htmlFor="f-track" className="mb-1.5 block text-sm font-bold">Choose your door *</label>
-                      <select id="f-track" value={form.track} onChange={(e) => setForm({ ...form, track: e.target.value })} className="w-full rounded-xl border border-white/20 bg-[#141b3d] px-4 py-3 font-medium focus:border-[#ffd166] focus:outline-none">
-                        {TRACKS.map((t) => (
-                          <option key={t.en} value={t.en}>{t.jp} — {t.en}</option>
+                      <label htmlFor="f-dietary" className="mb-1.5 block text-sm font-bold">Food preference *</label>
+                      <select id="f-dietary" value={form.dietary} onChange={(e) => setForm({ ...form, dietary: e.target.value })} className="w-full rounded-xl border border-white/20 bg-[#141b3d] px-4 py-3 font-medium focus:border-[#ffd166] focus:outline-none">
+                        {DIETARY.map((d) => (
+                          <option key={d} value={d}>{d} — free all day</option>
                         ))}
                       </select>
                     </div>
                     <div>
-                      <label htmlFor="f-size" className="mb-1.5 block text-sm font-bold">Team size *</label>
-                      <select id="f-size" value={form.teamSize} onChange={(e) => setForm({ ...form, teamSize: e.target.value })} className="w-full rounded-xl border border-white/20 bg-[#141b3d] px-4 py-3 font-medium focus:border-[#ffd166] focus:outline-none">
-                        {TEAM_SIZES.map((s) => (
-                          <option key={s} value={s}>{s}</option>
-                        ))}
-                      </select>
+                      <label htmlFor="f-why" className="mb-1.5 block text-sm font-bold">Why do you want to join? <span className="font-medium text-white/50">(optional)</span></label>
+                      <textarea id="f-why" rows={3} value={form.why} onChange={(e) => setForm({ ...form, why: e.target.value })} placeholder="Tell us the problem you're dreaming about…" className="w-full rounded-xl border border-white/20 bg-white/[0.07] px-4 py-3 font-medium placeholder:text-white/35 focus:border-[#ffd166] focus:outline-none" />
                     </div>
                   </div>
-                  {isTeam && (
-                    <div>
-                      <label htmlFor="f-teamname" className="mb-1.5 block text-sm font-bold">Team name (optional)</label>
-                      <input id="f-teamname" value={form.teamName} onChange={(e) => setForm({ ...form, teamName: e.target.value })} placeholder="e.g. Knot Sleepy Coders" className="w-full rounded-xl border border-white/20 bg-white/[0.07] px-4 py-3 font-medium placeholder:text-white/35 focus:border-[#ffd166] focus:outline-none" />
-                    </div>
-                  )}
-                  <div>
-                    <label htmlFor="f-dietary" className="mb-1.5 block text-sm font-bold">Food preference *</label>
-                    <select id="f-dietary" value={form.dietary} onChange={(e) => setForm({ ...form, dietary: e.target.value })} className="w-full rounded-xl border border-white/20 bg-[#141b3d] px-4 py-3 font-medium focus:border-[#ffd166] focus:outline-none">
-                      {DIETARY.map((d) => (
-                        <option key={d} value={d}>{d} — free all day</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label htmlFor="f-why" className="mb-1.5 block text-sm font-bold">Why do you want to join? <span className="font-medium text-white/50">(optional)</span></label>
-                    <textarea id="f-why" rows={3} value={form.why} onChange={(e) => setForm({ ...form, why: e.target.value })} placeholder="Tell us the problem you're dreaming about…" className="w-full rounded-xl border border-white/20 bg-white/[0.07] px-4 py-3 font-medium placeholder:text-white/35 focus:border-[#ffd166] focus:outline-none" />
-                  </div>
-                </div>
-                {formError && <p role="alert" className="mt-4 rounded-xl bg-[#e63946]/20 px-4 py-3 text-sm font-bold text-rose-200">{formError}</p>}
-                <button type="submit" disabled={submitting} className="glow-pulse mt-6 flex w-full items-center justify-center gap-2 rounded-full bg-[#e63946] px-6 py-4 text-base font-black text-white transition hover:bg-[#f04b5a] disabled:cursor-wait disabled:opacity-70">
-                  <Ticket className="h-5 w-5" /> {submitting ? "Saving your seat…" : "Register free — MUSUBI 2027"}
-                </button>
-              </form>
-            )}
-          </div>
+                  {formError && <p role="alert" className="mt-4 rounded-xl bg-[#e63946]/20 px-4 py-3 text-sm font-bold text-rose-200">{formError}</p>}
+                  <button type="submit" disabled={submitting || !BACKEND_CONFIGURED} className="glow-pulse mt-6 flex w-full items-center justify-center gap-2 rounded-full bg-[#e63946] px-6 py-4 text-base font-black text-white transition hover:bg-[#f04b5a] disabled:cursor-not-allowed disabled:opacity-60">
+                    <Ticket className="h-5 w-5" /> {submitting ? "Saving your seat…" : BACKEND_CONFIGURED ? "Register free — MUSUBI 2027" : "Registration opening soon"}
+                  </button>
+                </form>
+              )}
+            </div>
+          </Reveal>
         </div>
       </section>
 
       {/* ======================= FOOTER ======================= */}
       <footer className="border-t border-white/10 bg-[#0a0f2a]">
         <div className="mx-auto flex max-w-7xl flex-col items-center gap-5 px-4 py-12 text-center sm:px-6">
-          <span className="hanko font-mincho flex h-12 w-12 items-center justify-center rounded-xl text-2xl font-black">結</span>
+          <span className="hanko font-mincho flex h-14 w-14 items-center justify-center rounded-xl text-2xl font-black">結</span>
           <p className="font-mincho text-xl font-bold">結び — tie your idea to the stars.</p>
           <nav className="flex flex-wrap justify-center gap-2" aria-label="Footer">
             {NAV.map((n) => (
