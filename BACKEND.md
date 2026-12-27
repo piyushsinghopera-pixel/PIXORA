@@ -65,18 +65,23 @@ server-side), then sends a designed confirmation email via **Resend** and
 stamps `confirmation_email_sent_at` on the row so you can see in the
 dashboard who was emailed. Email failure never blocks a registration.
 
-**One-time setup to switch emails on** (free Resend account):
+**Status: LIVE** ✅ — `RESEND_API_KEY` is stored as a Supabase secret in
+the MUSUBI HACKATHON project and a real confirmation email was sent and
+accepted by Resend (HTTP 200) for the first registered hacker; the row is
+stamped in `confirmation_email_sent_at`. New registrations are emailed
+automatically.
 
-1. Create a free account at https://resend.com → API Keys → create a key.
-2. Give me the key (or set it yourself: Supabase Dashboard →
-   MUSUBI HACKATHON → Settings → Edge Functions → Secrets):
-   `RESEND_API_KEY = re_...`
-3. Optional: verify your own domain in Resend and set
-   `MUSUBI_FROM_EMAIL = you@yourdomain.com` (otherwise emails come from
-   `onboarding@resend.dev`, which Resend only delivers to your own
-   account email — that's Resend's test mode).
+Remaining Resend limitation: with the test sender
+(`onboarding@resend.dev`) Resend only delivers to the Resend account
+owner's email. To email *participants* at any address, verify your own
+domain in Resend (Domains → Add, add the DNS records), then set
+`MUSUBI_FROM_EMAIL = no-reply@yourdomain.com` as a Supabase secret —
+no code change needed.
 
-No code change is needed when the key is added — emails start flowing.
+> Implementation note: the function uses plain `fetch()` (PostgREST +
+> Resend) with zero imports. An earlier version importing
+> `@supabase/supabase-js` from esm.sh failed to boot in the Edge
+> runtime (`BOOT_ERROR`); the zero-import version is deployed+verified.
 
 ## Fresh-setup notes
 
