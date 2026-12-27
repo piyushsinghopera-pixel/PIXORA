@@ -1,7 +1,9 @@
 # MUSUBI 結び Hackathon 2027
 
-> **Tie your idea to the stars.** A 36-hour hackathon website with a Japanese,
-> *Suzume*-inspired aesthetic — New Delhi (hybrid + online), 30–31 January 2027.
+> **Tie your idea to the stars.** A 12-hour hackathon website with a Japanese,
+> *Suzume*-inspired aesthetic — New Delhi (exact venue reveals soon), Saturday
+> 30 January 2027, 9 AM–9 PM. Free food all day · teams of 2–4 · the topic is
+> revealed only at the venue at 10:00 AM.
 
 **結び (musubi)** means *"to tie / to knot together"* — tying people, ideas and
 code into one thread, just like Suzume's journey ties strangers and places
@@ -20,7 +22,7 @@ paper texture and a shoji-grid night sky.
 | Schedule — 36 hours, hour by hour | [`04-schedule.jpg`](docs/screenshots/04-schedule.jpg) |
 | Prizes + venue (torii at dawn) | [`05-prizes-venue.jpg`](docs/screenshots/05-prizes-venue.jpg) |
 | FAQ | [`06-faq.jpg`](docs/screenshots/06-faq.jpg) |
-| Register (frontend-only form → ticket code in browser) | [`07-register.jpg`](docs/screenshots/07-register.jpg) |
+| Register — **real backend** (Supabase table, ticket code, duplicate-email protection) | [`07-register.jpg`](docs/screenshots/07-register.jpg) |
 | Full page + mobile | [`08-full-page.jpg`](docs/screenshots/08-full-page.jpg) · [`09-hero-mobile.jpg`](docs/screenshots/09-hero-mobile.jpg) |
 
 ## Background music
@@ -47,7 +49,8 @@ Artwork in `public/images/` is original AI-generated art made for this project.
 ## Status / next steps
 
 - [x] Frontend pages + screenshots (this version)
-- [ ] Backend — registrations DB, email tickets, team matching (to be decided)
+- [x] Backend — real registrations in Supabase (`musubi_registrations`, see BACKEND.md)
+- [ ] Email tickets to registrants + team-matching board (next, on your say-so)
 - [ ] Deploy — Vercel / GitHub (to be decided)
 
 ---
