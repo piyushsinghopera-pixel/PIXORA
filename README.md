@@ -4,6 +4,8 @@
 > *Suzume*-inspired aesthetic — New Delhi (exact venue reveals soon), Saturday
 > 30 January 2027, 9 AM–9 PM. Free food all day · teams of 2–4 · the topic is
 > revealed only at the venue at 10:00 AM.
+**🌐 Live:** https://musubi-delhi.vercel.app  ·  **Code:** branch `arena/d528b99f-pixora` on GitHub
+
 
 **結び (musubi)** means *"to tie / to knot together"* — tying people, ideas and
 code into one thread, just like Suzume's journey ties strangers and places
